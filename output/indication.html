@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ontario PPA Auto · Industry-Aggregate Indicated Rate Change</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  :root {
+    --bg: #f7f7f8;
+    --panel: #ffffff;
+    --ink: #1d1d1f;
+    --muted: #6e6e73;
+    --accent: #0a3d62;
+    --accent-soft: #e3eaf2;
+    --good: #1d6f42;
+    --bad: #b00020;
+    --border: #d2d2d7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+  }
+  header h1 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+  header .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 32px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    background: none;
+    border: none;
+    padding: 12px 20px;
+    font-size: 14px;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .tab:hover:not(.active) { color: var(--ink); }
+
+  .tab-panel { display: none; padding: 24px 32px; }
+  .tab-panel.active { display: block; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .panel h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+  .panel h3 { margin: 16px 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr.total { font-weight: 600; background: var(--accent-soft); }
+
+  .layout-2 { display: grid; grid-template-columns: 360px 1fr; gap: 16px; }
+  @media (max-width: 900px) { .layout-2 { grid-template-columns: 1fr; } }
+
+  .controls { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+  .control { margin-bottom: 18px; }
+  .control:last-child { margin-bottom: 0; }
+  .control label.title { display: block; font-weight: 600; margin-bottom: 6px; font-size: 13px; }
+  .control .desc { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .slider-row { display: flex; align-items: center; gap: 10px; }
+  .slider-row input[type=range] { flex: 1; }
+  .slider-row .val { min-width: 50px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .radio-group { display: flex; gap: 4px; }
+  .radio-group label {
+    flex: 1;
+    text-align: center;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    background: white;
+    user-select: none;
+  }
+  .radio-group input[type=radio] { display: none; }
+  .radio-group input[type=radio]:checked + label,
+  .radio-group label.checked {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .radio-group .level { display: block; font-size: 10px; opacity: 0.7; margin-top: 2px; text-transform: uppercase; }
+
+  .big-number { font-size: 56px; font-weight: 600; line-height: 1; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+  .big-number.pos { color: var(--bad); }
+  .big-number.neg { color: var(--good); }
+  .big-number .sign { font-size: 36px; vertical-align: 6px; }
+  .summary-meta { color: var(--muted); font-size: 13px; }
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .summary-card { padding: 12px; border: 1px solid var(--border); border-radius: 6px; }
+  .summary-card .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .summary-card .val { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 4px; }
+
+  .pos-cell { color: var(--bad); font-weight: 500; }
+  .neg-cell { color: var(--good); font-weight: 500; }
+
+  footer { padding: 16px 32px; color: var(--muted); font-size: 11px; border-top: 1px solid var(--border); margin-top: 32px; background: var(--panel); }
+  .disclaimer-banner {
+    background: #fff7e6;
+    border-bottom: 1px solid #f0c674;
+    color: #6b4a00;
+    padding: 10px 32px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .disclaimer-banner strong { color: #5a3d00; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ontario PPA Auto · Industry-Aggregate Indicated Rate Change</h1>
+  <p class="subtitle">
+    Illustrative ratemaking using GISA/FSRA inputs · Loss-ratio method, premium-weighted aggregate ·
+    Valuation AY 2024 · Future policy midpoint 2026-07-01
+  </p>
+</header>
+
+<div class="disclaimer-banner">
+  <strong>Disclaimer.</strong> This page is for illustration purposes only.
+  Inputs are synthetic and have not been reconciled to any GISA, FSRA, IBC or insurer source.
+  Methodology, selections and outputs have not been reviewed by a qualified actuary.
+  Nothing here constitutes an actuarial opinion, a rate filing, regulatory guidance or investment advice.
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="trends">Trends</button>
+  <button class="tab" data-tab="indication">Indication</button>
+</div>
+
+<section id="tab-trends" class="tab-panel active">
+  <div class="panel">
+    <h2>Selected loss-cost trend rates by coverage</h2>
+    <p class="desc" style="color: var(--muted); margin-top:0;">
+      Past trend applied from accident-year midpoint to 2024-12-31;
+      future trend applied from there to the future policy midpoint 2026-07-01.
+      Source: synthetic v1 selections; replace with FSRA Auto Loss Trend Rates exhibits for production use.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Coverage</th><th>Past annual</th><th>Future annual</th><th>Tail factor (central)</th></tr>
+      </thead>
+      <tbody id="trend-table-body"></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>Trended ultimate loss ratio by accident year (mid-mid scenario)</h2>
+    <div id="lr-chart" style="height:380px;"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Cumulative reported-loss development pattern</h2>
+    <div id="dev-chart" style="height:340px;"></div>
+  </div>
+</section>
+
+<section id="tab-indication" class="tab-panel">
+  <div class="layout-2">
+    <div class="controls">
+      <h2 style="margin-top:0;">Assumptions</h2>
+
+      <div class="control">
+        <label class="title">Target underwriting profit provision</label>
+        <div class="desc">Slider: 0% – 15%. Central regulatory assumption is typically 5%–7%.</div>
+        <div class="slider-row">
+          <input type="range" id="profit-slider" min="0" max="0.15" step="0.001" value="0.06">
+          <span class="val" id="profit-val">6.0%</span>
+        </div>
+      </div>
+
+      <div class="control radio-control" data-key="variable_expense_pct">
+        <label class="title">Variable expense ratio</label>
+        <div class="desc">Commission, premium tax, health levy, FSRA, variable G&amp;A.</div>
+        <div class="radio-group" id="ctrl-variable_expense_pct"></div>
+      </div>
+
+      <div class="control radio-control" data-key="fixed_expense_pct">
+        <label class="title">Fixed expense ratio</label>
+        <div class="desc">General expenses and fixed claim handling.</div>
+        <div class="radio-group" id="ctrl-fixed_expense_pct"></div>
+      </div>
+
+      <div class="control radio-control" data-key="investment_income_offset_pct">
+        <label class="title">Investment-income offset</label>
+        <div class="desc">Simplified credit on policyholder-supplied funds (v1).</div>
+        <div class="radio-group" id="ctrl-investment_income_offset_pct"></div>
+      </div>
+
+      <div class="control radio-control" data-key="tail">
+        <label class="title">LDF tail strength</label>
+        <div class="desc">Multiplier on excess-of-1.0 tail; affects long-tail BI / AB.</div>
+        <div class="radio-group" id="ctrl-tail"></div>
+      </div>
+
+      <div class="control radio-control" data-key="trend">
+        <label class="title">Loss-trend selection</label>
+        <div class="desc">Additive bump on past + future annual trend.</div>
+        <div class="radio-group" id="ctrl-trend"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h3>Industry-Aggregate Indicated Rate Change</h3>
+        <div class="big-number" id="industry-indicated">+0.0%</div>
+        <div class="summary-meta" id="indication-meta"></div>
+        <div class="summary-grid">
+          <div class="summary-card"><div class="lbl">On-level Earned Premium</div><div class="val" id="card-ol-ep">–</div></div>
+          <div class="summary-card"><div class="lbl">Industry Adjusted LR</div><div class="val" id="card-lr">–</div></div>
+          <div class="summary-card"><div class="lbl">Combined Ratio (incl. profit target)</div><div class="val" id="card-cr">–</div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Indication by coverage</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Coverage</th>
+              <th>OL EP ($M)</th>
+              <th>Adjusted LR</th>
+              <th>Indicated change</th>
+            </tr>
+          </thead>
+          <tbody id="cov-table-body"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Indicated rate change by coverage</h2>
+        <div id="cov-bar-chart" style="height:320px;"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Companion to the <em>Agentic AI for Actuaries</em> talk at the
+  <a href="https://www.theocca.ca/" style="color:inherit;">Ontario Conference of Casualty Actuaries (OCCA)</a>
+  Spring 2026 Conference, 8 May 2026. Aggregate-book illustrative indication only — not a regulator-blessed
+  industry figure. All judgmental selections are configurable in <code>data/inputs/*.yaml</code> and
+  <code>data/inputs/*.csv</code>. v1 inputs are synthetic; replace with curated GISA/FSRA exhibits for production use.
+  Source repo on GitHub.
+</footer>
+
+<script>
+const DATA = {"metadata": {"valuation_ay": 2024, "accident_years": [2018, 2019, 2020, 2021, 2022, 2023, 2024], "coverages": ["AB", "COLL", "COMP", "DCPD", "TPL-BI", "TPL-PD", "UA"], "trended_to_date": "2024-12-31", "future_policy_midpoint": "2026-07-01"}, "by_coverage": {"AB": {"on_level_ep_total_000s": 29242062.5, "tail_factor_central": 1.03, "trend_selection": {"past_annual": 0.035, "future_annual": 0.04}, "ay_detail": [{"accident_year": 2018, "earned_premium_000s": 3500000.0, "earned_car_years": 7000000.0, "on_level_factor": 1.18, "on_level_ep_000s": 4130000.0, "observed_dev_months": 84, "cumulative_reported_000s": 3055500.0, "ultimate_loss_000s_mid": 3244500.0, "trended_loss_000s_mid": 4303333.923341718, "loss_ratio_mid": 1.0419694729640963}, {"accident_year": 2019, "earned_premium_000s": 3605000.0, "earned_car_years": 7070000.0, "on_level_factor": 1.15, "on_level_ep_000s": 4145749.9999999995, "observed_dev_months": 72, "cumulative_reported_000s": 3110827.0, "ultimate_loss_000s_mid": 3408672.1382978726, "trended_loss_000s_mid": 4368299.186576509, "loss_ratio_mid": 1.0536812848281998}, {"accident_year": 2020, "earned_premium_000s": 3657500.0, "earned_car_years": 7140700.0, "on_level_factor": 1.155, "on_level_ep_000s": 4224412.5, "observed_dev_months": 60, "cumulative_reported_000s": 2518189.0, "ultimate_loss_000s_mid": 2881927.411111111, "trended_loss_000s_mid": 3568117.558092339, "loss_ratio_mid": 0.8446423160835593}, {"accident_year": 2021, "earned_premium_000s": 3570000.0, "earned_car_years": 7212107.0, "on_level_factor": 1.16, "on_level_ep_000s": 4141199.9999999995, "observed_dev_months": 48, "cumulative_reported_000s": 2346775.0, "ultimate_loss_000s_mid": 2912262.9518072293, "trended_loss_000s_mid": 3483826.9826644594, "loss_ratio_mid": 0.8412602585396648}, {"accident_year": 2022, "earned_premium_000s": 3710000.0, "earned_car_years": 7284228.0, "on_level_factor": 1.13, "on_level_ep_000s": 4192299.9999999995, "observed_dev_months": 36, "cumulative_reported_000s": 2524284.0, "ultimate_loss_000s_mid": 3611128.5, "trended_loss_000s_mid": 4173868.9804654587, "loss_ratio_mid": 0.9956036019524984}, {"accident_year": 2023, "earned_premium_000s": 3885000.0, "earned_car_years": 7357070.0, "on_level_factor": 1.08, "on_level_ep_000s": 4195800.0, "observed_dev_months": 24, "cumulative_reported_000s": 2076921.0, "ultimate_loss_000s_mid": 3889506.5999999996, "trended_loss_000s_mid": 4343704.357554533, "loss_ratio_mid": 1.0352505738010707}, {"accident_year": 2024, "earned_premium_000s": 4130000.0, "earned_car_years": 7430641.0, "on_level_factor": 1.02, "on_level_ep_000s": 4212600.0, "observed_dev_months": 12, "cumulative_reported_000s": 1226610.0, "ultimate_loss_000s_mid": 4211361.0, "trended_loss_000s_mid": 4543778.880107734, "loss_ratio_mid": 1.0786162655148208}], "scenarios": {"tail_low_trend_low": {"trended_loss_total_000s": 27040656.224095985, "ultimate_by_ay_000s": {"2018": 3197250.0000000005, "2019": 3359031.281914894, "2020": 2839957.5944444444, "2021": 2869851.355421687, "2022": 3558539.2500000005, "2023": 3832863.3, "2024": 4150030.5000000005}, "trended_by_ay_000s": {"2018": 3924031.593386733, "2019": 4022105.170017703, "2020": 3317457.315461221, "2021": 3270667.277902028, "2022": 3956691.5738468166, "2023": 4157834.9233480445, "2024": 4391868.370133443}}, "tail_low_trend_mid": {"trended_loss_total_000s": 28365731.861004658, "ultimate_by_ay_000s": {"2018": 3197250.0000000005, "2019": 3359031.281914894, "2020": 2839957.5944444444, "2021": 2869851.355421687, "2022": 3558539.2500000005, "2023": 3832863.3, "2024": 4150030.5000000005}, "trended_by_ay_000s": {"2018": 4240664.011836742, "2019": 4304683.179005006, "2020": 3516154.6810327424, "2021": 3433091.638256724, "2022": 4113084.4807499433, "2023": 4280446.527104709, "2024": 4477607.343018788}}, "tail_low_trend_high": {"trended_loss_total_000s": 29753806.176323738, "ultimate_by_ay_000s": {"2018": 3197250.0000000005, "2019": 3359031.281914894, "2020": 2839957.5944444444, "2021": 2869851.355421687, "2022": 3558539.2500000005, "2023": 3832863.3, "2024": 4150030.5000000005}, "trended_by_ay_000s": {"2018": 4579430.437805184, "2019": 4604110.228426102, "2020": 3724671.501276775, "2021": 3601905.526102297, "2022": 4274068.408329966, "2023": 4405445.499028983, "2024": 4564174.57535443}}, "tail_mid_trend_low": {"trended_loss_total_000s": 27440271.83331908, "ultimate_by_ay_000s": {"2018": 3244500.0, "2019": 3408672.1382978726, "2020": 2881927.411111111, "2021": 2912262.9518072293, "2022": 3611128.5, "2023": 3889506.5999999996, "2024": 4211361.0}, "trended_by_ay_000s": {"2018": 3982022.2080673245, "2019": 4081545.147899738, "2020": 3366483.778251288, "2021": 3319002.262304521, "2022": 4015164.848337163, "2023": 4219280.759653681, "2024": 4456772.828805365}}, "tail_mid_trend_mid": {"trended_loss_total_000s": 28784929.868802752, "ultimate_by_ay_000s": {"2018": 3244500.0, "2019": 3408672.1382978726, "2020": 2881927.411111111, "2021": 2912262.9518072293, "2022": 3611128.5, "2023": 3889506.5999999996, "2024": 4211361.0}, "trended_by_ay_000s": {"2018": 4303333.923341718, "2019": 4368299.186576509, "2020": 3568117.558092339, "2021": 3483826.9826644594, "2022": 4173868.9804654587, "2023": 4343704.357554533, "2024": 4543778.880107734}}, "tail_mid_trend_high": {"trended_loss_total_000s": 30193517.59764871, "ultimate_by_ay_000s": {"2018": 3244500.0, "2019": 3408672.1382978726, "2020": 2881927.411111111, "2021": 2912262.9518072293, "2022": 3611128.5, "2023": 3889506.5999999996, "2024": 4211361.0}, "trended_by_ay_000s": {"2018": 4647106.74969393, "2019": 4672151.266284616, "2020": 3779715.907699584, "2021": 3655135.6570299175, "2022": 4337231.980866861, "2023": 4470550.604925962, "2024": 4631625.4311478445}}, "tail_high_trend_low": {"trended_loss_total_000s": 27839887.442542173, "ultimate_by_ay_000s": {"2018": 3291750.0, "2019": 3458312.9946808508, "2020": 2923897.2277777772, "2021": 2954674.548192771, "2022": 3663717.7499999995, "2023": 3946149.8999999994, "2024": 4272691.5}, "trended_by_ay_000s": {"2018": 4040012.8227479164, "2019": 4140985.125781772, "2020": 3415510.2410413553, "2021": 3367337.246707014, "2022": 4073638.1228275094, "2023": 4280726.595959317, "2024": 4521677.287477287}}, "tail_high_trend_mid": {"trended_loss_total_000s": 29204127.87660085, "ultimate_by_ay_000s": {"2018": 3291750.0, "2019": 3458312.9946808508, "2020": 2923897.2277777772, "2021": 2954674.548192771, "2022": 3663717.7499999995, "2023": 3946149.8999999994, "2024": 4272691.5}, "trended_by_ay_000s": {"2018": 4366003.834846694, "2019": 4431915.194148011, "2020": 3620080.435151936, "2021": 3534562.3270721934, "2022": 4234653.480180975, "2023": 4406962.188004355, "2024": 4609950.417196683}}, "tail_high_trend_high": {"trended_loss_total_000s": 30633229.018973697, "ultimate_by_ay_000s": {"2018": 3291750.0, "2019": 3458312.9946808508, "2020": 2923897.2277777772, "2021": 2954674.548192771, "2022": 3663717.7499999995, "2023": 3946149.8999999994, "2024": 4272691.5}, "trended_by_ay_000s": {"2018": 4714783.061582677, "2019": 4740192.304143129, "2020": 3834760.3141223933, "2021": 3708365.787957537, "2022": 4400395.553403757, "2023": 4535655.710822943, "2024": 4699076.28694126}}}}, "COLL": {"on_level_ep_total_000s": 17545237.5, "tail_factor_central": 1.0, "trend_selection": {"past_annual": 0.075, "future_annual": 0.07}, "ay_detail": [{"accident_year": 2018, "earned_premium_000s": 2100000.0, "earned_car_years": 5000000.0, "on_level_factor": 1.18, "on_level_ep_000s": 2478000.0, "observed_dev_months": 84, "cumulative_reported_000s": 1575000.0, "ultimate_loss_000s_mid": 1575000.0, "trended_loss_000s_mid": 2789434.0161667713, "loss_ratio_mid": 1.1256795868308198}, {"accident_year": 2019, "earned_premium_000s": 2163000.0, "earned_car_years": 5050000.0, "on_level_factor": 1.15, "on_level_ep_000s": 2487450.0, "observed_dev_months": 72, "cumulative_reported_000s": 1654695.0, "ultimate_loss_000s_mid": 1654695.0, "trended_loss_000s_mid": 2726255.299520439, "loss_ratio_mid": 1.0960040601903311}, {"accident_year": 2020, "earned_premium_000s": 2194500.0, "earned_car_years": 5100500.0, "on_level_factor": 1.155, "on_level_ep_000s": 2534647.5, "observed_dev_months": 60, "cumulative_reported_000s": 1398994.0, "ultimate_loss_000s_mid": 1398994.0, "trended_loss_000s_mid": 2143835.519328556, "loss_ratio_mid": 0.8458120978670826}, {"accident_year": 2021, "earned_premium_000s": 2142000.0, "earned_car_years": 5151505.0, "on_level_factor": 1.16, "on_level_ep_000s": 2484720.0, "observed_dev_months": 48, "cumulative_reported_000s": 1413720.0, "ultimate_loss_000s_mid": 1413720.0, "trended_loss_000s_mid": 2015357.268034248, "loss_ratio_mid": 0.8111003525685985}, {"accident_year": 2022, "earned_premium_000s": 2226000.0, "earned_car_years": 5203020.0, "on_level_factor": 1.13, "on_level_ep_000s": 2515379.9999999995, "observed_dev_months": 36, "cumulative_reported_000s": 1752975.0, "ultimate_loss_000s_mid": 1752975.0, "trended_loss_000s_mid": 2324756.1216881764, "loss_ratio_mid": 0.9242166677353628}, {"accident_year": 2023, "earned_premium_000s": 2331000.0, "earned_car_years": 5255050.0, "on_level_factor": 1.08, "on_level_ep_000s": 2517480.0, "observed_dev_months": 24, "cumulative_reported_000s": 1869229.0, "ultimate_loss_000s_mid": 1888110.101010101, "trended_loss_000s_mid": 2329389.0351532954, "loss_ratio_mid": 0.9252860142496844}, {"accident_year": 2024, "earned_premium_000s": 2478000.0, "earned_car_years": 5307601.0, "on_level_factor": 1.02, "on_level_ep_000s": 2527560.0, "observed_dev_months": 12, "cumulative_reported_000s": 1942133.0, "ultimate_loss_000s_mid": 2044350.5263157897, "trended_loss_000s_mid": 2345833.130489992, "loss_ratio_mid": 0.9281018573208912}], "scenarios": {"tail_low_trend_low": {"trended_loss_total_000s": 15898191.453877907, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.5263157897}, "trended_by_ay_000s": {"2018": 2588312.4574844385, "2019": 2553425.616883469, "2020": 2026820.747264737, "2021": 1923233.4477758664, "2022": 2239305.959134193, "2023": 2264822.344113737, "2024": 2302270.881221466}}, "tail_low_trend_mid": {"trended_loss_total_000s": 16674860.390381478, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.5263157897}, "trended_by_ay_000s": {"2018": 2789434.0161667713, "2019": 2726255.299520439, "2020": 2143835.519328556, "2021": 2015357.268034248, "2022": 2324756.1216881764, "2023": 2329389.0351532954, "2024": 2345833.130489992}}, "tail_low_trend_high": {"trended_loss_total_000s": 17488123.847563982, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.5263157897}, "trended_by_ay_000s": {"2018": 3004099.3762681675, "2019": 2909016.628354505, "2020": 2266426.3557858043, "2021": 2110977.8391633295, "2022": 2412628.7941754656, "2023": 2395171.4815771277, "2024": 2389803.372239581}}, "tail_mid_trend_low": {"trended_loss_total_000s": 15898191.453877907, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.5263157897}, "trended_by_ay_000s": {"2018": 2588312.4574844385, "2019": 2553425.616883469, "2020": 2026820.747264737, "2021": 1923233.4477758664, "2022": 2239305.959134193, "2023": 2264822.344113737, "2024": 2302270.881221466}}, "tail_mid_trend_mid": {"trended_loss_total_000s": 16674860.390381478, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.5263157897}, "trended_by_ay_000s": {"2018": 2789434.0161667713, "2019": 2726255.299520439, "2020": 2143835.519328556, "2021": 2015357.268034248, "2022": 2324756.1216881764, "2023": 2329389.0351532954, "2024": 2345833.130489992}}, "tail_mid_trend_high": {"trended_loss_total_000s": 17488123.847563982, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.5263157897}, "trended_by_ay_000s": {"2018": 3004099.3762681675, "2019": 2909016.628354505, "2020": 2266426.3557858043, "2021": 2110977.8391633295, "2022": 2412628.7941754656, "2023": 2395171.4815771277, "2024": 2389803.372239581}}, "tail_high_trend_low": {"trended_loss_total_000s": 15898191.453877907, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.5263157897}, "trended_by_ay_000s": {"2018": 2588312.4574844385, "2019": 2553425.616883469, "2020": 2026820.747264737, "2021": 1923233.4477758664, "2022": 2239305.959134193, "2023": 2264822.344113737, "2024": 2302270.881221466}}, "tail_high_trend_mid": {"trended_loss_total_000s": 16674860.390381478, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.5263157897}, "trended_by_ay_000s": {"2018": 2789434.0161667713, "2019": 2726255.299520439, "2020": 2143835.519328556, "2021": 2015357.268034248, "2022": 2324756.1216881764, "2023": 2329389.0351532954, "2024": 2345833.130489992}}, "tail_high_trend_high": {"trended_loss_total_000s": 17488123.847563982, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.5263157897}, "trended_by_ay_000s": {"2018": 3004099.3762681675, "2019": 2909016.628354505, "2020": 2266426.3557858043, "2021": 2110977.8391633295, "2022": 2412628.7941754656, "2023": 2395171.4815771277, "2024": 2389803.372239581}}}}, "COMP": {"on_level_ep_total_000s": 11696825.0, "tail_factor_central": 1.0, "trend_selection": {"past_annual": 0.08, "future_annual": 0.075}, "ay_detail": [{"accident_year": 2018, "earned_premium_000s": 1400000.0, "earned_car_years": 5000000.0, "on_level_factor": 1.18, "on_level_ep_000s": 1652000.0, "observed_dev_months": 84, "cumulative_reported_000s": 910000.0, "ultimate_loss_000s_mid": 910000.0, "trended_loss_000s_mid": 1672681.7836111528, "loss_ratio_mid": 1.0125192394740634}, {"accident_year": 2019, "earned_premium_000s": 1442000.0, "earned_car_years": 5050000.0, "on_level_factor": 1.15, "on_level_ep_000s": 1658299.9999999998, "observed_dev_months": 72, "cumulative_reported_000s": 956046.0, "ultimate_loss_000s_mid": 956046.0, "trended_loss_000s_mid": 1627233.383843733, "loss_ratio_mid": 0.9812659855537196}, {"accident_year": 2020, "earned_premium_000s": 1463000.0, "earned_car_years": 5100500.0, "on_level_factor": 1.155, "on_level_ep_000s": 1689765.0, "observed_dev_months": 60, "cumulative_reported_000s": 808308.0, "ultimate_loss_000s_mid": 808308.0, "trended_loss_000s_mid": 1273665.9729889417, "loss_ratio_mid": 0.7537533165788981}, {"accident_year": 2021, "earned_premium_000s": 1428000.0, "earned_car_years": 5151505.0, "on_level_factor": 1.16, "on_level_ep_000s": 1656480.0, "observed_dev_months": 48, "cumulative_reported_000s": 816816.0, "ultimate_loss_000s_mid": 816816.0, "trended_loss_000s_mid": 1191796.2851078713, "loss_ratio_mid": 0.7194752035085671}, {"accident_year": 2022, "earned_premium_000s": 1484000.0, "earned_car_years": 5203020.0, "on_level_factor": 1.13, "on_level_ep_000s": 1676919.9999999998, "observed_dev_months": 36, "cumulative_reported_000s": 1012830.0, "ultimate_loss_000s_mid": 1012830.0, "trended_loss_000s_mid": 1368401.2732886951, "loss_ratio_mid": 0.8160206052099654}, {"accident_year": 2023, "earned_premium_000s": 1554000.0, "earned_car_years": 5255050.0, "on_level_factor": 1.08, "on_level_ep_000s": 1678320.0, "observed_dev_months": 24, "cumulative_reported_000s": 1079999.0, "ultimate_loss_000s_mid": 1090908.0808080807, "trended_loss_000s_mid": 1364784.8520690443, "loss_ratio_mid": 0.8131851208762597}, {"accident_year": 2024, "earned_premium_000s": 1652000.0, "earned_car_years": 5307601.0, "on_level_factor": 1.02, "on_level_ep_000s": 1685040.0, "observed_dev_months": 12, "cumulative_reported_000s": 1122121.0, "ultimate_loss_000s_mid": 1181180.0, "trended_loss_000s_mid": 1368042.9493183915, "loss_ratio_mid": 0.8118756523989884}], "scenarios": {"tail_low_trend_low": {"trended_loss_total_000s": 9407406.838768395, "ultimate_by_ay_000s": {"2018": 910000.0, "2019": 956046.0, "2020": 808308.0, "2021": 816816.0, "2022": 1012830.0, "2023": 1090908.0808080807, "2024": 1181180.0}, "trended_by_ay_000s": {"2018": 1552620.1995841777, "2019": 1524540.4889858982, "2020": 1204461.5408133357, "2021": 1137566.0722094765, "2022": 1318333.49274323, "2023": 1327129.2530521802, "2024": 1342755.7913800965}}, "tail_low_trend_mid": {"trended_loss_total_000s": 9866606.500227831, "ultimate_by_ay_000s": {"2018": 910000.0, "2019": 956046.0, "2020": 808308.0, "2021": 816816.0, "2022": 1012830.0, "2023": 1090908.0808080807, "2024": 1181180.0}, "trended_by_ay_000s": {"2018": 1672681.7836111528, "2019": 1627233.383843733, "2020": 1273665.9729889417, "2021": 1191796.2851078713, "2022": 1368401.2732886951, "2023": 1364784.8520690443, "2024": 1368042.9493183915}}, "tail_low_trend_high": {"trended_loss_total_000s": 10347410.730208918, "ultimate_by_ay_000s": {"2018": 910000.0, "2019": 956046.0, "2020": 808308.0, "2021": 816816.0, "2022": 1012830.0, "2023": 1090908.0808080807, "2024": 1181180.0}, "trended_by_ay_000s": {"2018": 1800789.7900971079, "2019": 1735799.4053721633, "2020": 1346152.5385738409, "2021": 1248075.197564383, "2022": 1419881.7993796906, "2023": 1403146.1645393614, "2024": 1393565.8346823712}}, "tail_mid_trend_low": {"trended_loss_total_000s": 9407406.838768395, "ultimate_by_ay_000s": {"2018": 910000.0, "2019": 956046.0, "2020": 808308.0, "2021": 816816.0, "2022": 1012830.0, "2023": 1090908.0808080807, "2024": 1181180.0}, "trended_by_ay_000s": {"2018": 1552620.1995841777, "2019": 1524540.4889858982, "2020": 1204461.5408133357, "2021": 1137566.0722094765, "2022": 1318333.49274323, "2023": 1327129.2530521802, "2024": 1342755.7913800965}}, "tail_mid_trend_mid": {"trended_loss_total_000s": 9866606.500227831, "ultimate_by_ay_000s": {"2018": 910000.0, "2019": 956046.0, "2020": 808308.0, "2021": 816816.0, "2022": 1012830.0, "2023": 1090908.0808080807, "2024": 1181180.0}, "trended_by_ay_000s": {"2018": 1672681.7836111528, "2019": 1627233.383843733, "2020": 1273665.9729889417, "2021": 1191796.2851078713, "2022": 1368401.2732886951, "2023": 1364784.8520690443, "2024": 1368042.9493183915}}, "tail_mid_trend_high": {"trended_loss_total_000s": 10347410.730208918, "ultimate_by_ay_000s": {"2018": 910000.0, "2019": 956046.0, "2020": 808308.0, "2021": 816816.0, "2022": 1012830.0, "2023": 1090908.0808080807, "2024": 1181180.0}, "trended_by_ay_000s": {"2018": 1800789.7900971079, "2019": 1735799.4053721633, "2020": 1346152.5385738409, "2021": 1248075.197564383, "2022": 1419881.7993796906, "2023": 1403146.1645393614, "2024": 1393565.8346823712}}, "tail_high_trend_low": {"trended_loss_total_000s": 9407406.838768395, "ultimate_by_ay_000s": {"2018": 910000.0, "2019": 956046.0, "2020": 808308.0, "2021": 816816.0, "2022": 1012830.0, "2023": 1090908.0808080807, "2024": 1181180.0}, "trended_by_ay_000s": {"2018": 1552620.1995841777, "2019": 1524540.4889858982, "2020": 1204461.5408133357, "2021": 1137566.0722094765, "2022": 1318333.49274323, "2023": 1327129.2530521802, "2024": 1342755.7913800965}}, "tail_high_trend_mid": {"trended_loss_total_000s": 9866606.500227831, "ultimate_by_ay_000s": {"2018": 910000.0, "2019": 956046.0, "2020": 808308.0, "2021": 816816.0, "2022": 1012830.0, "2023": 1090908.0808080807, "2024": 1181180.0}, "trended_by_ay_000s": {"2018": 1672681.7836111528, "2019": 1627233.383843733, "2020": 1273665.9729889417, "2021": 1191796.2851078713, "2022": 1368401.2732886951, "2023": 1364784.8520690443, "2024": 1368042.9493183915}}, "tail_high_trend_high": {"trended_loss_total_000s": 10347410.730208918, "ultimate_by_ay_000s": {"2018": 910000.0, "2019": 956046.0, "2020": 808308.0, "2021": 816816.0, "2022": 1012830.0, "2023": 1090908.0808080807, "2024": 1181180.0}, "trended_by_ay_000s": {"2018": 1800789.7900971079, "2019": 1735799.4053721633, "2020": 1346152.5385738409, "2021": 1248075.197564383, "2022": 1419881.7993796906, "2023": 1403146.1645393614, "2024": 1393565.8346823712}}}}, "DCPD": {"on_level_ep_total_000s": 17545237.5, "tail_factor_central": 1.0, "trend_selection": {"past_annual": 0.06, "future_annual": 0.06}, "ay_detail": [{"accident_year": 2018, "earned_premium_000s": 2100000.0, "earned_car_years": 7000000.0, "on_level_factor": 1.18, "on_level_ep_000s": 2478000.0, "observed_dev_months": 84, "cumulative_reported_000s": 1575000.0, "ultimate_loss_000s_mid": 1575000.0, "trended_loss_000s_mid": 2510310.7173860767, "loss_ratio_mid": 1.0130390304221455}, {"accident_year": 2019, "earned_premium_000s": 2163000.0, "earned_car_years": 7070000.0, "on_level_factor": 1.15, "on_level_ep_000s": 2487450.0, "observed_dev_months": 72, "cumulative_reported_000s": 1654695.0, "ultimate_loss_000s_mid": 1654695.0, "trended_loss_000s_mid": 2488148.7039938555, "loss_ratio_mid": 1.0002808916737445}, {"accident_year": 2020, "earned_premium_000s": 2194500.0, "earned_car_years": 7140700.0, "on_level_factor": 1.155, "on_level_ep_000s": 2534647.5, "observed_dev_months": 60, "cumulative_reported_000s": 1398994.0, "ultimate_loss_000s_mid": 1398994.0, "trended_loss_000s_mid": 1984341.4380600958, "loss_ratio_mid": 0.7828865505203764}, {"accident_year": 2021, "earned_premium_000s": 2142000.0, "earned_car_years": 7212107.0, "on_level_factor": 1.16, "on_level_ep_000s": 2484720.0, "observed_dev_months": 48, "cumulative_reported_000s": 1413720.0, "ultimate_loss_000s_mid": 1413720.0, "trended_loss_000s_mid": 1891800.8115688367, "loss_ratio_mid": 0.7613738415470703}, {"accident_year": 2022, "earned_premium_000s": 2226000.0, "earned_car_years": 7284228.0, "on_level_factor": 1.13, "on_level_ep_000s": 2515379.9999999995, "observed_dev_months": 36, "cumulative_reported_000s": 1752975.0, "ultimate_loss_000s_mid": 1752975.0, "trended_loss_000s_mid": 2213090.5489560007, "loss_ratio_mid": 0.8798235451327439}, {"accident_year": 2023, "earned_premium_000s": 2331000.0, "earned_car_years": 7357070.0, "on_level_factor": 1.08, "on_level_ep_000s": 2517480.0, "observed_dev_months": 24, "cumulative_reported_000s": 1869229.0, "ultimate_loss_000s_mid": 1888110.101010101, "trended_loss_000s_mid": 2248859.0292823724, "loss_ratio_mid": 0.8932976743737279}, {"accident_year": 2024, "earned_premium_000s": 2478000.0, "earned_car_years": 7430641.0, "on_level_factor": 1.02, "on_level_ep_000s": 2527560.0, "observed_dev_months": 12, "cumulative_reported_000s": 1880802.0, "ultimate_loss_000s_mid": 2044350.0, "trended_loss_000s_mid": 2296848.442766941, "loss_ratio_mid": 0.9087216298592086}], "scenarios": {"tail_low_trend_low": {"trended_loss_total_000s": 14904591.037922647, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.0}, "trended_by_ay_000s": {"2018": 2326992.3239677744, "2019": 2328399.789590058, "2020": 1874660.5477235962, "2021": 1804244.5167003612, "2022": 2130752.0685937502, "2023": 2185796.4492389066, "2024": 2253745.3421082017}}, "tail_low_trend_mid": {"trended_loss_total_000s": 15633399.69201418, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.0}, "trended_by_ay_000s": {"2018": 2510310.7173860767, "2019": 2488148.7039938555, "2020": 1984341.4380600958, "2021": 1891800.8115688367, "2022": 2213090.5489560007, "2023": 2248859.0292823724, "2024": 2296848.442766941}}, "tail_low_trend_high": {"trended_loss_total_000s": 16396662.144542702, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.0}, "trended_by_ay_000s": {"2018": 2706143.2332352754, "2019": 2657201.6319041257, "2020": 2099318.3107396048, "2021": 1982723.6110235886, "2022": 2297792.635629751, "2023": 2313123.1803118144, "2024": 2340359.5416985424}}, "tail_mid_trend_low": {"trended_loss_total_000s": 14904591.037922647, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.0}, "trended_by_ay_000s": {"2018": 2326992.3239677744, "2019": 2328399.789590058, "2020": 1874660.5477235962, "2021": 1804244.5167003612, "2022": 2130752.0685937502, "2023": 2185796.4492389066, "2024": 2253745.3421082017}}, "tail_mid_trend_mid": {"trended_loss_total_000s": 15633399.69201418, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.0}, "trended_by_ay_000s": {"2018": 2510310.7173860767, "2019": 2488148.7039938555, "2020": 1984341.4380600958, "2021": 1891800.8115688367, "2022": 2213090.5489560007, "2023": 2248859.0292823724, "2024": 2296848.442766941}}, "tail_mid_trend_high": {"trended_loss_total_000s": 16396662.144542702, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.0}, "trended_by_ay_000s": {"2018": 2706143.2332352754, "2019": 2657201.6319041257, "2020": 2099318.3107396048, "2021": 1982723.6110235886, "2022": 2297792.635629751, "2023": 2313123.1803118144, "2024": 2340359.5416985424}}, "tail_high_trend_low": {"trended_loss_total_000s": 14904591.037922647, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.0}, "trended_by_ay_000s": {"2018": 2326992.3239677744, "2019": 2328399.789590058, "2020": 1874660.5477235962, "2021": 1804244.5167003612, "2022": 2130752.0685937502, "2023": 2185796.4492389066, "2024": 2253745.3421082017}}, "tail_high_trend_mid": {"trended_loss_total_000s": 15633399.69201418, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.0}, "trended_by_ay_000s": {"2018": 2510310.7173860767, "2019": 2488148.7039938555, "2020": 1984341.4380600958, "2021": 1891800.8115688367, "2022": 2213090.5489560007, "2023": 2248859.0292823724, "2024": 2296848.442766941}}, "tail_high_trend_high": {"trended_loss_total_000s": 16396662.144542702, "ultimate_by_ay_000s": {"2018": 1575000.0, "2019": 1654695.0, "2020": 1398994.0, "2021": 1413720.0, "2022": 1752975.0, "2023": 1888110.101010101, "2024": 2044350.0}, "trended_by_ay_000s": {"2018": 2706143.2332352754, "2019": 2657201.6319041257, "2020": 2099318.3107396048, "2021": 1982723.6110235886, "2022": 2297792.635629751, "2023": 2313123.1803118144, "2024": 2340359.5416985424}}}}, "TPL-BI": {"on_level_ep_total_000s": 29242062.5, "tail_factor_central": 1.02, "trend_selection": {"past_annual": 0.04, "future_annual": 0.045}, "ay_detail": [{"accident_year": 2018, "earned_premium_000s": 3500000.0, "earned_car_years": 7000000.0, "on_level_factor": 1.18, "on_level_ep_000s": 4130000.0, "observed_dev_months": 84, "cumulative_reported_000s": 3258500.0, "ultimate_loss_000s_mid": 3391500.0, "trended_loss_000s_mid": 4674960.788514666, "loss_ratio_mid": 1.1319517647735269}, {"accident_year": 2019, "earned_premium_000s": 3605000.0, "earned_car_years": 7070000.0, "on_level_factor": 1.15, "on_level_ep_000s": 4145749.9999999995, "observed_dev_months": 72, "cumulative_reported_000s": 3318583.0, "ultimate_loss_000s_mid": 3563110.168421053, "trended_loss_000s_mid": 4722736.563795621, "loss_ratio_mid": 1.1391754359996673}, {"accident_year": 2020, "earned_premium_000s": 3657500.0, "earned_car_years": 7140700.0, "on_level_factor": 1.155, "on_level_ep_000s": 4224412.5, "observed_dev_months": 60, "cumulative_reported_000s": 2658088.0, "ultimate_loss_000s_mid": 3012499.7333333334, "trended_loss_000s_mid": 3839044.730596687, "loss_ratio_mid": 0.9087760086394705}, {"accident_year": 2021, "earned_premium_000s": 3570000.0, "earned_car_years": 7212107.0, "on_level_factor": 1.16, "on_level_ep_000s": 4141199.9999999995, "observed_dev_months": 48, "cumulative_reported_000s": 2447306.0, "ultimate_loss_000s_mid": 3044209.9024390243, "trended_loss_000s_mid": 3730345.5980200544, "loss_ratio_mid": 0.9007885632232335}, {"accident_year": 2022, "earned_premium_000s": 3710000.0, "earned_car_years": 7284228.0, "on_level_factor": 1.13, "on_level_ep_000s": 4192299.9999999995, "observed_dev_months": 36, "cumulative_reported_000s": 2590508.0, "ultimate_loss_000s_mid": 3774740.228571429, "trended_loss_000s_mid": 4447744.829857769, "loss_ratio_mid": 1.0609319060796627}, {"accident_year": 2023, "earned_premium_000s": 3885000.0, "earned_car_years": 7357070.0, "on_level_factor": 1.08, "on_level_ep_000s": 4195800.0, "observed_dev_months": 24, "cumulative_reported_000s": 1993005.0, "ultimate_loss_000s_mid": 4065730.2, "trended_loss_000s_mid": 4606485.081708951, "loss_ratio_mid": 1.097880042354009}, {"accident_year": 2024, "earned_premium_000s": 4130000.0, "earned_car_years": 7430641.0, "on_level_factor": 1.02, "on_level_ep_000s": 4212600.0, "observed_dev_months": 12, "cumulative_reported_000s": 1078962.0, "ultimate_loss_000s_mid": 4402164.96, "trended_loss_000s_mid": 4795447.167116093, "loss_ratio_mid": 1.138358060845106}], "scenarios": {"tail_low_trend_low": {"trended_loss_total_000s": 29090117.056189522, "ultimate_by_ay_000s": {"2018": 3358250.0, "2019": 3528177.7157894736, "2020": 2982965.422222222, "2021": 3014364.7073170734, "2022": 3737732.9714285717, "2023": 4025870.1, "2024": 4359006.48}, "trended_by_ay_000s": {"2018": 4285095.1557888435, "2019": 4370885.81859075, "2020": 3587596.928565899, "2021": 3519838.867348694, "2022": 4237471.787474501, "2023": 4431286.8875337755, "2024": 4657941.610887056}}, "tail_low_trend_mid": {"trended_loss_total_000s": 30514639.614907783, "ultimate_by_ay_000s": {"2018": 3358250.0, "2019": 3528177.7157894736, "2020": 2982965.422222222, "2021": 3014364.7073170734, "2022": 3737732.9714285717, "2023": 4025870.1, "2024": 4359006.48}, "trended_by_ay_000s": {"2018": 4629127.83960766, "2019": 4676435.224934879, "2020": 3801407.0371594643, "2021": 3693773.5823531915, "2022": 4404139.488388576, "2023": 4561323.463260824, "2024": 4748432.979203191}}, "tail_low_trend_high": {"trended_loss_total_000s": 32006802.498719726, "ultimate_by_ay_000s": {"2018": 3358250.0, "2019": 3528177.7157894736, "2020": 2982965.422222222, "2021": 3014364.7073170734, "2022": 3737732.9714285717, "2023": 4025870.1, "2024": 4359006.48}, "trended_by_ay_000s": {"2018": 4997090.493770807, "2019": 5000113.326948881, "2020": 4025731.4951239647, "2021": 3874517.1423051893, "2022": 4575676.014052363, "2023": 4693879.71802463, "2024": 4839794.308493889}}, "tail_mid_trend_low": {"trended_loss_total_000s": 29378138.01714189, "ultimate_by_ay_000s": {"2018": 3391500.0, "2019": 3563110.168421053, "2020": 3012499.7333333334, "2021": 3044209.9024390243, "2022": 3774740.228571429, "2023": 4065730.2, "2024": 4402164.96}, "trended_by_ay_000s": {"2018": 4327521.840499624, "2019": 4414161.91580452, "2020": 3623117.6902348683, "2021": 3554688.757124423, "2022": 4279426.953687119, "2023": 4475161.015133119, "2024": 4704059.844658215}}, "tail_mid_trend_mid": {"trended_loss_total_000s": 30816764.759609845, "ultimate_by_ay_000s": {"2018": 3391500.0, "2019": 3563110.168421053, "2020": 3012499.7333333334, "2021": 3044209.9024390243, "2022": 3774740.228571429, "2023": 4065730.2, "2024": 4402164.96}, "trended_by_ay_000s": {"2018": 4674960.788514666, "2019": 4722736.563795621, "2020": 3839044.730596687, "2021": 3730345.5980200544, "2022": 4447744.829857769, "2023": 4606485.081708951, "2024": 4795447.167116093}}, "tail_mid_trend_high": {"trended_loss_total_000s": 32323701.53336051, "ultimate_by_ay_000s": {"2018": 3391500.0, "2019": 3563110.168421053, "2020": 3012499.7333333334, "2021": 3044209.9024390243, "2022": 3774740.228571429, "2023": 4065730.2, "2024": 4402164.96}, "trended_by_ay_000s": {"2018": 5046566.637273489, "2019": 5049619.39949293, "2020": 4065590.222798459, "2021": 3912878.6981695965, "2022": 4620979.736963773, "2023": 4740353.774638735, "2024": 4887713.064023531}}, "tail_high_trend_low": {"trended_loss_total_000s": 29666158.97809426, "ultimate_by_ay_000s": {"2018": 3424750.0, "2019": 3598042.6210526316, "2020": 3042034.0444444446, "2021": 3074055.0975609757, "2022": 3811747.485714286, "2023": 4105590.3000000003, "2024": 4445323.44}, "trended_by_ay_000s": {"2018": 4369948.525210405, "2019": 4457438.01301829, "2020": 3658638.4519038377, "2021": 3589538.646900153, "2022": 4321382.119899739, "2023": 4519035.142732464, "2024": 4750178.078429375}}, "tail_high_trend_mid": {"trended_loss_total_000s": 31118889.904311895, "ultimate_by_ay_000s": {"2018": 3424750.0, "2019": 3598042.6210526316, "2020": 3042034.0444444446, "2021": 3074055.0975609757, "2022": 3811747.485714286, "2023": 4105590.3000000003, "2024": 4445323.44}, "trended_by_ay_000s": {"2018": 4720793.737421673, "2019": 4769037.902656361, "2020": 3876682.4240339096, "2021": 3766917.613686918, "2022": 4491350.171326963, "2023": 4651646.700157078, "2024": 4842461.355028996}}, "tail_high_trend_high": {"trended_loss_total_000s": 32640600.568001304, "ultimate_by_ay_000s": {"2018": 3424750.0, "2019": 3598042.6210526316, "2020": 3042034.0444444446, "2021": 3074055.0975609757, "2022": 3811747.485714286, "2023": 4105590.3000000003, "2024": 4445323.44}, "trended_by_ay_000s": {"2018": 5096042.78077617, "2019": 5099125.472036978, "2020": 4105448.950472954, "2021": 3951240.2540340046, "2022": 4666283.459875182, "2023": 4786827.83125284, "2024": 4935631.819553174}}}}, "TPL-PD": {"on_level_ep_total_000s": 5848412.5, "tail_factor_central": 1.0, "trend_selection": {"past_annual": 0.025, "future_annual": 0.03}, "ay_detail": [{"accident_year": 2018, "earned_premium_000s": 700000.0, "earned_car_years": 7000000.0, "on_level_factor": 1.18, "on_level_ep_000s": 826000.0, "observed_dev_months": 84, "cumulative_reported_000s": 350000.0, "ultimate_loss_000s_mid": 350000.0, "trended_loss_000s_mid": 429560.1087451267, "loss_ratio_mid": 0.5200485578028168}, {"accident_year": 2019, "earned_premium_000s": 721000.0, "earned_car_years": 7070000.0, "on_level_factor": 1.15, "on_level_ep_000s": 829149.9999999999, "observed_dev_months": 72, "cumulative_reported_000s": 367710.0, "ultimate_loss_000s_mid": 367710.0, "trended_loss_000s_mid": 440296.07584484573, "loss_ratio_mid": 0.531021016516729}, {"accident_year": 2020, "earned_premium_000s": 731500.0, "earned_car_years": 7140700.0, "on_level_factor": 1.155, "on_level_ep_000s": 844882.5, "observed_dev_months": 60, "cumulative_reported_000s": 310888.0, "ultimate_loss_000s_mid": 310888.0, "trended_loss_000s_mid": 363159.5316446489, "loss_ratio_mid": 0.42983436352942433}, {"accident_year": 2021, "earned_premium_000s": 714000.0, "earned_car_years": 7212107.0, "on_level_factor": 1.16, "on_level_ep_000s": 828240.0, "observed_dev_months": 48, "cumulative_reported_000s": 314160.0, "ultimate_loss_000s_mid": 314160.0, "trended_loss_000s_mid": 358036.95201305003, "loss_ratio_mid": 0.43228647736531683}, {"accident_year": 2022, "earned_premium_000s": 742000.0, "earned_car_years": 7284228.0, "on_level_factor": 1.13, "on_level_ep_000s": 838459.9999999999, "observed_dev_months": 36, "cumulative_reported_000s": 387602.0, "ultimate_loss_000s_mid": 389549.7487437186, "trended_loss_000s_mid": 433135.0872267085, "loss_ratio_mid": 0.5165840794154861}, {"accident_year": 2023, "earned_premium_000s": 777000.0, "earned_car_years": 7357070.0, "on_level_factor": 1.08, "on_level_ep_000s": 839160.0, "observed_dev_months": 24, "cumulative_reported_000s": 411188.0, "ultimate_loss_000s_mid": 419579.5918367347, "trended_loss_000s_mid": 455153.9002350785, "loss_ratio_mid": 0.542392273505742}, {"accident_year": 2024, "earned_premium_000s": 826000.0, "earned_car_years": 7430641.0, "on_level_factor": 1.02, "on_level_ep_000s": 842520.0, "observed_dev_months": 12, "cumulative_reported_000s": 408870.0, "ultimate_loss_000s_mid": 454300.0, "trended_loss_000s_mid": 480773.76794016885, "loss_ratio_mid": 0.5706378103073741}], "scenarios": {"tail_low_trend_low": {"trended_loss_total_000s": 2821659.62924913, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.0, "2020": 310888.0, "2021": 314160.0, "2022": 389549.7487437186, "2023": 419579.5918367347, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 397184.65739641024, "2019": 411119.65860098886, "2020": 342442.3294501156, "2021": 340935.9167259017, "2022": 416507.83870702545, "2023": 441990.5564840002, "2024": 471478.671884688}}, "tail_low_trend_mid": {"trended_loss_total_000s": 2960115.423649627, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.0, "2020": 310888.0, "2021": 314160.0, "2022": 389549.7487437186, "2023": 419579.5918367347, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 429560.1087451267, "2019": 440296.07584484573, "2020": 363159.5316446489, "2021": 358036.95201305003, "2022": 433135.0872267085, "2023": 455153.9002350785, "2024": 480773.76794016885}}, "tail_low_trend_high": {"trended_loss_total_000s": 3105170.234170409, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.0, "2020": 310888.0, "2021": 314160.0, "2022": 389549.7487437186, "2023": 419579.5918367347, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 464221.56670352945, "2019": 471229.6251226265, "2020": 384910.78127902345, "2021": 375817.39801163157, "2022": 450255.2630374467, "2023": 468576.06602394674, "2024": 490159.5339922044}}, "tail_mid_trend_low": {"trended_loss_total_000s": 2821659.62924913, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.0, "2020": 310888.0, "2021": 314160.0, "2022": 389549.7487437186, "2023": 419579.5918367347, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 397184.65739641024, "2019": 411119.65860098886, "2020": 342442.3294501156, "2021": 340935.9167259017, "2022": 416507.83870702545, "2023": 441990.5564840002, "2024": 471478.671884688}}, "tail_mid_trend_mid": {"trended_loss_total_000s": 2960115.423649627, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.0, "2020": 310888.0, "2021": 314160.0, "2022": 389549.7487437186, "2023": 419579.5918367347, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 429560.1087451267, "2019": 440296.07584484573, "2020": 363159.5316446489, "2021": 358036.95201305003, "2022": 433135.0872267085, "2023": 455153.9002350785, "2024": 480773.76794016885}}, "tail_mid_trend_high": {"trended_loss_total_000s": 3105170.234170409, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.0, "2020": 310888.0, "2021": 314160.0, "2022": 389549.7487437186, "2023": 419579.5918367347, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 464221.56670352945, "2019": 471229.6251226265, "2020": 384910.78127902345, "2021": 375817.39801163157, "2022": 450255.2630374467, "2023": 468576.06602394674, "2024": 490159.5339922044}}, "tail_high_trend_low": {"trended_loss_total_000s": 2821659.62924913, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.0, "2020": 310888.0, "2021": 314160.0, "2022": 389549.7487437186, "2023": 419579.5918367347, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 397184.65739641024, "2019": 411119.65860098886, "2020": 342442.3294501156, "2021": 340935.9167259017, "2022": 416507.83870702545, "2023": 441990.5564840002, "2024": 471478.671884688}}, "tail_high_trend_mid": {"trended_loss_total_000s": 2960115.423649627, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.0, "2020": 310888.0, "2021": 314160.0, "2022": 389549.7487437186, "2023": 419579.5918367347, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 429560.1087451267, "2019": 440296.07584484573, "2020": 363159.5316446489, "2021": 358036.95201305003, "2022": 433135.0872267085, "2023": 455153.9002350785, "2024": 480773.76794016885}}, "tail_high_trend_high": {"trended_loss_total_000s": 3105170.234170409, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.0, "2020": 310888.0, "2021": 314160.0, "2022": 389549.7487437186, "2023": 419579.5918367347, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 464221.56670352945, "2019": 471229.6251226265, "2020": 384910.78127902345, "2021": 375817.39801163157, "2022": 450255.2630374467, "2023": 468576.06602394674, "2024": 490159.5339922044}}}}, "UA": {"on_level_ep_total_000s": 5848412.5, "tail_factor_central": 1.0, "trend_selection": {"past_annual": 0.02, "future_annual": 0.025}, "ay_detail": [{"accident_year": 2018, "earned_premium_000s": 700000.0, "earned_car_years": 7000000.0, "on_level_factor": 1.18, "on_level_ep_000s": 826000.0, "observed_dev_months": 84, "cumulative_reported_000s": 350000.0, "ultimate_loss_000s_mid": 350000.0, "trended_loss_000s_mid": 413094.9361882966, "loss_ratio_mid": 0.5001149348526593}, {"accident_year": 2019, "earned_premium_000s": 721000.0, "earned_car_years": 7070000.0, "on_level_factor": 1.15, "on_level_ep_000s": 829149.9999999999, "observed_dev_months": 72, "cumulative_reported_000s": 364033.0, "ultimate_loss_000s_mid": 367710.10101010103, "trended_loss_000s_mid": 425493.66832566937, "loss_ratio_mid": 0.5131685079004636}, {"accident_year": 2020, "earned_premium_000s": 731500.0, "earned_car_years": 7140700.0, "on_level_factor": 1.155, "on_level_ep_000s": 844882.5, "observed_dev_months": 60, "cumulative_reported_000s": 304670.0, "ultimate_loss_000s_mid": 310887.7551020408, "trended_loss_000s_mid": 352673.9056008655, "loss_ratio_mid": 0.4174236128702695}, {"accident_year": 2021, "earned_premium_000s": 714000.0, "earned_car_years": 7212107.0, "on_level_factor": 1.16, "on_level_ep_000s": 828240.0, "observed_dev_months": 48, "cumulative_reported_000s": 298452.0, "ultimate_loss_000s_mid": 314160.0, "trended_loss_000s_mid": 349402.7456967816, "loss_ratio_mid": 0.42186171362984354}, {"accident_year": 2022, "earned_premium_000s": 742000.0, "earned_car_years": 7284228.0, "on_level_factor": 1.13, "on_level_ep_000s": 838459.9999999999, "observed_dev_months": 36, "cumulative_reported_000s": 350595.0, "ultimate_loss_000s_mid": 389550.0, "trended_loss_000s_mid": 424760.72031855927, "loss_ratio_mid": 0.5065962840428396}, {"accident_year": 2023, "earned_premium_000s": 777000.0, "earned_car_years": 7357070.0, "on_level_factor": 1.08, "on_level_ep_000s": 839160.0, "observed_dev_months": 24, "cumulative_reported_000s": 335664.0, "ultimate_loss_000s_mid": 419580.0, "trended_loss_000s_mid": 448540.4694831931, "loss_ratio_mid": 0.5345112606453991}, {"accident_year": 2024, "earned_premium_000s": 826000.0, "earned_car_years": 7430641.0, "on_level_factor": 1.02, "on_level_ep_000s": 842520.0, "observed_dev_months": 12, "cumulative_reported_000s": 272580.0, "ultimate_loss_000s_mid": 454300.0, "trended_loss_000s_mid": 476114.8860873604, "loss_ratio_mid": 0.5651081114838347}], "scenarios": {"tail_low_trend_low": {"trended_loss_total_000s": 2754817.120379997, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.10101010103, "2020": 310887.7551020408, "2021": 314160.0, "2022": 389550.0, "2023": 419580.0, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 381813.1655441341, "2019": 397164.1127624451, "2020": 332458.781513474, "2021": 332634.0198561545, "2022": 408376.33640352904, "2023": 435505.57881618675, "2024": 466865.1254840734}}, "tail_low_trend_mid": {"trended_loss_total_000s": 2890081.331700726, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.10101010103, "2020": 310887.7551020408, "2021": 314160.0, "2022": 389550.0, "2023": 419580.0, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 413094.9361882966, "2019": 425493.66832566937, "2020": 352673.9056008655, "2021": 349402.7456967816, "2022": 424760.72031855927, "2023": 448540.4694831931, "2024": 476114.8860873604}}, "tail_low_trend_high": {"trended_loss_total_000s": 3031800.2038663197, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.10101010103, "2020": 310887.7551020408, "2021": 314160.0, "2022": 389550.0, "2023": 419580.0, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 446596.68116611184, "2019": 455537.9562273517, "2020": 373903.07880335173, "2021": 366841.0049660093, "2022": 441633.24331320194, "2023": 461832.92209836113, "2024": 485455.3172919324}}, "tail_mid_trend_low": {"trended_loss_total_000s": 2754817.120379997, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.10101010103, "2020": 310887.7551020408, "2021": 314160.0, "2022": 389550.0, "2023": 419580.0, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 381813.1655441341, "2019": 397164.1127624451, "2020": 332458.781513474, "2021": 332634.0198561545, "2022": 408376.33640352904, "2023": 435505.57881618675, "2024": 466865.1254840734}}, "tail_mid_trend_mid": {"trended_loss_total_000s": 2890081.331700726, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.10101010103, "2020": 310887.7551020408, "2021": 314160.0, "2022": 389550.0, "2023": 419580.0, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 413094.9361882966, "2019": 425493.66832566937, "2020": 352673.9056008655, "2021": 349402.7456967816, "2022": 424760.72031855927, "2023": 448540.4694831931, "2024": 476114.8860873604}}, "tail_mid_trend_high": {"trended_loss_total_000s": 3031800.2038663197, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.10101010103, "2020": 310887.7551020408, "2021": 314160.0, "2022": 389550.0, "2023": 419580.0, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 446596.68116611184, "2019": 455537.9562273517, "2020": 373903.07880335173, "2021": 366841.0049660093, "2022": 441633.24331320194, "2023": 461832.92209836113, "2024": 485455.3172919324}}, "tail_high_trend_low": {"trended_loss_total_000s": 2754817.120379997, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.10101010103, "2020": 310887.7551020408, "2021": 314160.0, "2022": 389550.0, "2023": 419580.0, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 381813.1655441341, "2019": 397164.1127624451, "2020": 332458.781513474, "2021": 332634.0198561545, "2022": 408376.33640352904, "2023": 435505.57881618675, "2024": 466865.1254840734}}, "tail_high_trend_mid": {"trended_loss_total_000s": 2890081.331700726, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.10101010103, "2020": 310887.7551020408, "2021": 314160.0, "2022": 389550.0, "2023": 419580.0, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 413094.9361882966, "2019": 425493.66832566937, "2020": 352673.9056008655, "2021": 349402.7456967816, "2022": 424760.72031855927, "2023": 448540.4694831931, "2024": 476114.8860873604}}, "tail_high_trend_high": {"trended_loss_total_000s": 3031800.2038663197, "ultimate_by_ay_000s": {"2018": 350000.0, "2019": 367710.10101010103, "2020": 310887.7551020408, "2021": 314160.0, "2022": 389550.0, "2023": 419580.0, "2024": 454300.0}, "trended_by_ay_000s": {"2018": 446596.68116611184, "2019": 455537.9562273517, "2020": 373903.07880335173, "2021": 366841.0049660093, "2022": 441633.24331320194, "2023": 461832.92209836113, "2024": 485455.3172919324}}}}}, "sensitivity_levels": ["low", "mid", "high"], "tail_sensitivity": {"low": 0.5, "mid": 1.0, "high": 1.5}, "trend_sensitivity": {"low": -0.01, "mid": 0.0, "high": 0.01}, "assumptions": {"variable_expense_pct": {"low": 0.16, "mid": 0.18, "high": 0.2}, "fixed_expense_pct": {"low": 0.05, "mid": 0.07, "high": 0.09}, "investment_income_offset_pct": {"low": 0.0, "mid": 0.02, "high": 0.04}, "profit_provision_default": 0.06, "profit_provision_slider": {"min": 0.0, "max": 0.15, "step": 0.001}}, "default_indication": {"per_coverage_loss_ratio": {"AB": 0.984367291766877, "COLL": 0.9503924008085657, "COMP": 0.8435286071414962, "DCPD": 0.8910338028775148, "TPL-BI": 1.0538505879881026, "TPL-PD": 0.5061399864748984, "UA": 0.49416509722950047}, "per_coverage_indicated": {"AB": 0.3610095944301013, "COLL": 0.31630579053758634, "COMP": 0.1756955357124952, "DCPD": 0.23820237220725615, "TPL-BI": 0.4524349841948718, "TPL-PD": -0.2682368599014495, "UA": -0.2839932931190784}, "industry_indicated": 0.27649541498819263, "total_on_level_ep_000s": 116968250.0}};
+
+/* ============== Tabs ============== */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab === 'trends') { renderTrends(); }
+    if (tab.dataset.tab === 'indication') { recomputeIndication(); }
+  });
+});
+
+/* ============== Helpers ============== */
+const fmtPct = (v, signed=true) => (signed && v >= 0 ? '+' : '') + (v * 100).toFixed(2) + '%';
+const fmtPct1 = (v) => (v * 100).toFixed(1) + '%';
+const fmtMoney = (v) => '$' + (v / 1000).toLocaleString(undefined, {maximumFractionDigits: 0}) + 'M';
+
+const COVERAGE_ORDER = ["TPL-BI", "TPL-PD", "DCPD", "AB", "COLL", "COMP", "UA"];
+const orderedCoverages = () => COVERAGE_ORDER.filter(c => c in DATA.by_coverage);
+
+/* ============== Trends tab ============== */
+function renderTrends() {
+  const tbody = document.getElementById('trend-table-body');
+  tbody.innerHTML = '';
+  for (const cov of orderedCoverages()) {
+    const block = DATA.by_coverage[cov];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${cov}</td>
+      <td>${fmtPct1(block.trend_selection.past_annual)}</td>
+      <td>${fmtPct1(block.trend_selection.future_annual)}</td>
+      <td>${block.tail_factor_central.toFixed(3)}</td>`;
+    tbody.appendChild(tr);
+  }
+
+  // LR-by-AY chart, one trace per coverage, mid-mid scenario.
+  const traces = [];
+  for (const cov of orderedCoverages()) {
+    const detail = DATA.by_coverage[cov].ay_detail;
+    traces.push({
+      x: detail.map(d => d.accident_year),
+      y: detail.map(d => d.loss_ratio_mid),
+      mode: 'lines+markers',
+      name: cov,
+      hovertemplate: cov + ' AY %{x}<br>LR %{y:.1%}<extra></extra>',
+    });
+  }
+  Plotly.newPlot('lr-chart', traces, {
+    margin: {l: 60, r: 16, t: 10, b: 40},
+    xaxis: {title: 'Accident Year'},
+    yaxis: {title: 'Trended ultimate LR', tickformat: '.0%'},
+    legend: {orientation: 'h', y: -0.2},
+  }, {displayModeBar: false, responsive: true});
+
+  // Development curves chart.
+  const devTraces = [];
+  for (const cov of orderedCoverages()) {
+    const ldf = DATA_LDF[cov];
+    const months = Object.keys(ldf).map(Number).sort((a,b)=>a-b);
+    devTraces.push({
+      x: months,
+      y: months.map(m => ldf[m]),
+      mode: 'lines+markers',
+      name: cov,
+      hovertemplate: cov + ' @ %{x} mo: %{y:.1%}<extra></extra>',
+    });
+  }
+  Plotly.newPlot('dev-chart', devTraces, {
+    margin: {l: 60, r: 16, t: 10, b: 40},
+    xaxis: {title: 'Development age (months)'},
+    yaxis: {title: 'Cumulative reported (% of ultimate)', tickformat: '.0%', range: [0, 1.05]},
+    legend: {orientation: 'h', y: -0.2},
+  }, {displayModeBar: false, responsive: true});
+}
+
+/* ============== Indication tab ============== */
+const RADIO_KEYS = [
+  {key: 'variable_expense_pct', source: 'assumptions', valuesByLevel: ['low', 'mid', 'high']},
+  {key: 'fixed_expense_pct',    source: 'assumptions', valuesByLevel: ['low', 'mid', 'high']},
+  {key: 'investment_income_offset_pct', source: 'assumptions', valuesByLevel: ['low', 'mid', 'high']},
+  {key: 'tail',                 source: 'tail',        valuesByLevel: ['low', 'mid', 'high']},
+  {key: 'trend',                source: 'trend',       valuesByLevel: ['low', 'mid', 'high']},
+];
+
+function radioValueFor(key, level) {
+  if (key === 'tail') return DATA.tail_sensitivity[level];
+  if (key === 'trend') return DATA.trend_sensitivity[level];
+  return DATA.assumptions[key][level];
+}
+
+function radioLabelFor(key, level) {
+  const v = radioValueFor(key, level);
+  if (key === 'trend') {
+    return (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + 'pp';
+  }
+  if (key === 'tail') {
+    return v.toFixed(1) + 'x';
+  }
+  return (v * 100).toFixed(1) + '%';
+}
+
+function buildRadios() {
+  for (const rk of RADIO_KEYS) {
+    const wrap = document.getElementById('ctrl-' + rk.key);
+    wrap.innerHTML = '';
+    rk.valuesByLevel.forEach(level => {
+      const id = `radio-${rk.key}-${level}`;
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = rk.key;
+      input.id = id;
+      input.value = level;
+      if (level === 'mid') input.checked = true;
+      const label = document.createElement('label');
+      label.htmlFor = id;
+      label.innerHTML = `<span class="level">${level}</span>${radioLabelFor(rk.key, level)}`;
+      wrap.appendChild(input);
+      wrap.appendChild(label);
+      input.addEventListener('change', recomputeIndication);
+    });
+  }
+}
+
+function readControls() {
+  const sel = {};
+  for (const rk of RADIO_KEYS) {
+    const checked = document.querySelector(`input[name="${rk.key}"]:checked`);
+    sel[rk.key] = checked ? checked.value : 'mid';
+  }
+  sel.profit = parseFloat(document.getElementById('profit-slider').value);
+  return sel;
+}
+
+function recomputeIndication() {
+  const sel = readControls();
+  document.getElementById('profit-val').textContent = (sel.profit * 100).toFixed(1) + '%';
+
+  const varExp = DATA.assumptions.variable_expense_pct[sel.variable_expense_pct];
+  const fixedExp = DATA.assumptions.fixed_expense_pct[sel.fixed_expense_pct];
+  const invOffset = DATA.assumptions.investment_income_offset_pct[sel.investment_income_offset_pct];
+  const profit = sel.profit;
+  const scenarioKey = `tail_${sel.tail}_trend_${sel.trend}`;
+
+  const denom = 1.0 - varExp - profit;
+  let totalOlEp = 0, totalTrendedLoss = 0;
+  const rows = [];
+  for (const cov of orderedCoverages()) {
+    const block = DATA.by_coverage[cov];
+    const olEp = block.on_level_ep_total_000s;
+    const trended = block.scenarios[scenarioKey].trended_loss_total_000s;
+    const lr = trended / olEp;
+    const ind = (lr + fixedExp - invOffset) / denom - 1.0;
+    totalOlEp += olEp;
+    totalTrendedLoss += trended;
+    rows.push({cov, olEp, lr, ind});
+  }
+  const industryLR = totalTrendedLoss / totalOlEp;
+  const industryInd = (industryLR + fixedExp - invOffset) / denom - 1.0;
+  const combinedRatio = industryLR + fixedExp + varExp - invOffset;
+
+  // Big number
+  const big = document.getElementById('industry-indicated');
+  big.textContent = (industryInd >= 0 ? '+' : '') + (industryInd * 100).toFixed(2) + '%';
+  big.classList.toggle('pos', industryInd > 0);
+  big.classList.toggle('neg', industryInd < 0);
+
+  document.getElementById('indication-meta').textContent =
+    `Scenario: tail=${sel.tail}, trend=${sel.trend} · ` +
+    `Variable exp ${fmtPct1(varExp)}, Fixed exp ${fmtPct1(fixedExp)}, Inv offset ${fmtPct1(invOffset)}, Profit ${fmtPct1(profit)}.`;
+
+  document.getElementById('card-ol-ep').textContent = fmtMoney(totalOlEp);
+  document.getElementById('card-lr').textContent = fmtPct1(industryLR);
+  document.getElementById('card-cr').textContent = fmtPct1(combinedRatio + profit);
+
+  const tbody = document.getElementById('cov-table-body');
+  tbody.innerHTML = '';
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    const cls = r.ind > 0 ? 'pos-cell' : 'neg-cell';
+    tr.innerHTML = `<td>${r.cov}</td>
+      <td>${fmtMoney(r.olEp)}</td>
+      <td>${fmtPct1(r.lr)}</td>
+      <td class="${cls}">${fmtPct(r.ind)}</td>`;
+    tbody.appendChild(tr);
+  }
+  const trTotal = document.createElement('tr');
+  trTotal.className = 'total';
+  const clsT = industryInd > 0 ? 'pos-cell' : 'neg-cell';
+  trTotal.innerHTML = `<td>Industry aggregate</td>
+    <td>${fmtMoney(totalOlEp)}</td>
+    <td>${fmtPct1(industryLR)}</td>
+    <td class="${clsT}">${fmtPct(industryInd)}</td>`;
+  tbody.appendChild(trTotal);
+
+  // Bar chart
+  Plotly.newPlot('cov-bar-chart', [{
+    x: rows.map(r => r.cov),
+    y: rows.map(r => r.ind),
+    type: 'bar',
+    marker: { color: rows.map(r => r.ind > 0 ? '#b00020' : '#1d6f42') },
+    hovertemplate: '%{x}: %{y:+.2%}<extra></extra>',
+  }], {
+    margin: {l: 60, r: 16, t: 10, b: 40},
+    xaxis: {title: 'Coverage'},
+    yaxis: {title: 'Indicated rate change', tickformat: '+.0%'},
+    shapes: [{type: 'line', x0: -0.5, x1: rows.length-0.5, y0: 0, y1: 0, line: {color: '#999', width: 1}}],
+  }, {displayModeBar: false, responsive: true});
+}
+
+/* ============== Boot ============== */
+const DATA_LDF = {"TPL-BI": {"12": 0.25, "24": 0.5, "36": 0.7, "48": 0.82, "60": 0.9, "72": 0.95, "84": 0.98}, "TPL-PD": {"12": 0.9, "24": 0.98, "36": 0.995, "48": 1.0, "60": 1.0, "72": 1.0, "84": 1.0}, "DCPD": {"12": 0.92, "24": 0.99, "36": 1.0, "48": 1.0, "60": 1.0, "72": 1.0, "84": 1.0}, "AB": {"12": 0.3, "24": 0.55, "36": 0.72, "48": 0.83, "60": 0.9, "72": 0.94, "84": 0.97}, "COLL": {"12": 0.95, "24": 0.99, "36": 1.0, "48": 1.0, "60": 1.0, "72": 1.0, "84": 1.0}, "COMP": {"12": 0.95, "24": 0.99, "36": 1.0, "48": 1.0, "60": 1.0, "72": 1.0, "84": 1.0}, "UA": {"12": 0.6, "24": 0.8, "36": 0.9, "48": 0.95, "60": 0.98, "72": 0.99, "84": 1.0}};
+buildRadios();
+document.getElementById('profit-slider').addEventListener('input', recomputeIndication);
+renderTrends();
+recomputeIndication();
+</script>
+</body>
+</html>

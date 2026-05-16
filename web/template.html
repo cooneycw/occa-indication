@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ontario PPA Auto · Industry-Aggregate Indicated Rate Change</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  :root {
+    --bg: #f7f7f8;
+    --panel: #ffffff;
+    --ink: #1d1d1f;
+    --muted: #6e6e73;
+    --accent: #0a3d62;
+    --accent-soft: #e3eaf2;
+    --good: #1d6f42;
+    --bad: #b00020;
+    --border: #d2d2d7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+  }
+  header h1 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+  header .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 32px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    background: none;
+    border: none;
+    padding: 12px 20px;
+    font-size: 14px;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .tab:hover:not(.active) { color: var(--ink); }
+
+  .tab-panel { display: none; padding: 24px 32px; }
+  .tab-panel.active { display: block; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .panel h2 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+  .panel h3 { margin: 16px 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr.total { font-weight: 600; background: var(--accent-soft); }
+
+  .layout-2 { display: grid; grid-template-columns: 360px 1fr; gap: 16px; }
+  @media (max-width: 900px) { .layout-2 { grid-template-columns: 1fr; } }
+
+  .controls { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+  .control { margin-bottom: 18px; }
+  .control:last-child { margin-bottom: 0; }
+  .control label.title { display: block; font-weight: 600; margin-bottom: 6px; font-size: 13px; }
+  .control .desc { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .slider-row { display: flex; align-items: center; gap: 10px; }
+  .slider-row input[type=range] { flex: 1; }
+  .slider-row .val { min-width: 50px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .radio-group { display: flex; gap: 4px; }
+  .radio-group label {
+    flex: 1;
+    text-align: center;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    background: white;
+    user-select: none;
+  }
+  .radio-group input[type=radio] { display: none; }
+  .radio-group input[type=radio]:checked + label,
+  .radio-group label.checked {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .radio-group .level { display: block; font-size: 10px; opacity: 0.7; margin-top: 2px; text-transform: uppercase; }
+
+  .big-number { font-size: 56px; font-weight: 600; line-height: 1; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+  .big-number.pos { color: var(--bad); }
+  .big-number.neg { color: var(--good); }
+  .big-number .sign { font-size: 36px; vertical-align: 6px; }
+  .summary-meta { color: var(--muted); font-size: 13px; }
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .summary-card { padding: 12px; border: 1px solid var(--border); border-radius: 6px; }
+  .summary-card .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .summary-card .val { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 4px; }
+
+  .pos-cell { color: var(--bad); font-weight: 500; }
+  .neg-cell { color: var(--good); font-weight: 500; }
+
+  footer { padding: 16px 32px; color: var(--muted); font-size: 11px; border-top: 1px solid var(--border); margin-top: 32px; background: var(--panel); }
+  .disclaimer-banner {
+    background: #fff7e6;
+    border-bottom: 1px solid #f0c674;
+    color: #6b4a00;
+    padding: 10px 32px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .disclaimer-banner strong { color: #5a3d00; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ontario PPA Auto · Industry-Aggregate Indicated Rate Change</h1>
+  <p class="subtitle">
+    Illustrative ratemaking using GISA/FSRA inputs · Loss-ratio method, premium-weighted aggregate ·
+    Valuation AY {{ data.metadata.valuation_ay }} · Future policy midpoint {{ data.metadata.future_policy_midpoint }}
+  </p>
+</header>
+
+<div class="disclaimer-banner">
+  <strong>Disclaimer.</strong> This page is for illustration purposes only.
+  Inputs are synthetic and have not been reconciled to any GISA, FSRA, IBC or insurer source.
+  Methodology, selections and outputs have not been reviewed by a qualified actuary.
+  Nothing here constitutes an actuarial opinion, a rate filing, regulatory guidance or investment advice.
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="trends">Trends</button>
+  <button class="tab" data-tab="indication">Indication</button>
+</div>
+
+<section id="tab-trends" class="tab-panel active">
+  <div class="panel">
+    <h2>Selected loss-cost trend rates by coverage</h2>
+    <p class="desc" style="color: var(--muted); margin-top:0;">
+      Past trend applied from accident-year midpoint to {{ data.metadata.trended_to_date }};
+      future trend applied from there to the future policy midpoint {{ data.metadata.future_policy_midpoint }}.
+      Source: synthetic v1 selections; replace with FSRA Auto Loss Trend Rates exhibits for production use.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Coverage</th><th>Past annual</th><th>Future annual</th><th>Tail factor (central)</th></tr>
+      </thead>
+      <tbody id="trend-table-body"></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>Trended ultimate loss ratio by accident year (mid-mid scenario)</h2>
+    <div id="lr-chart" style="height:380px;"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Cumulative reported-loss development pattern</h2>
+    <div id="dev-chart" style="height:340px;"></div>
+  </div>
+</section>
+
+<section id="tab-indication" class="tab-panel">
+  <div class="layout-2">
+    <div class="controls">
+      <h2 style="margin-top:0;">Assumptions</h2>
+
+      <div class="control">
+        <label class="title">Target underwriting profit provision</label>
+        <div class="desc">Slider: 0% – 15%. Central regulatory assumption is typically 5%–7%.</div>
+        <div class="slider-row">
+          <input type="range" id="profit-slider" min="0" max="0.15" step="0.001" value="{{ data.assumptions.profit_provision_default }}">
+          <span class="val" id="profit-val">6.0%</span>
+        </div>
+      </div>
+
+      <div class="control radio-control" data-key="variable_expense_pct">
+        <label class="title">Variable expense ratio</label>
+        <div class="desc">Commission, premium tax, health levy, FSRA, variable G&amp;A.</div>
+        <div class="radio-group" id="ctrl-variable_expense_pct"></div>
+      </div>
+
+      <div class="control radio-control" data-key="fixed_expense_pct">
+        <label class="title">Fixed expense ratio</label>
+        <div class="desc">General expenses and fixed claim handling.</div>
+        <div class="radio-group" id="ctrl-fixed_expense_pct"></div>
+      </div>
+
+      <div class="control radio-control" data-key="investment_income_offset_pct">
+        <label class="title">Investment-income offset</label>
+        <div class="desc">Simplified credit on policyholder-supplied funds (v1).</div>
+        <div class="radio-group" id="ctrl-investment_income_offset_pct"></div>
+      </div>
+
+      <div class="control radio-control" data-key="tail">
+        <label class="title">LDF tail strength</label>
+        <div class="desc">Multiplier on excess-of-1.0 tail; affects long-tail BI / AB.</div>
+        <div class="radio-group" id="ctrl-tail"></div>
+      </div>
+
+      <div class="control radio-control" data-key="trend">
+        <label class="title">Loss-trend selection</label>
+        <div class="desc">Additive bump on past + future annual trend.</div>
+        <div class="radio-group" id="ctrl-trend"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h3>Industry-Aggregate Indicated Rate Change</h3>
+        <div class="big-number" id="industry-indicated">+0.0%</div>
+        <div class="summary-meta" id="indication-meta"></div>
+        <div class="summary-grid">
+          <div class="summary-card"><div class="lbl">On-level Earned Premium</div><div class="val" id="card-ol-ep">–</div></div>
+          <div class="summary-card"><div class="lbl">Industry Adjusted LR</div><div class="val" id="card-lr">–</div></div>
+          <div class="summary-card"><div class="lbl">Combined Ratio (incl. profit target)</div><div class="val" id="card-cr">–</div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Indication by coverage</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Coverage</th>
+              <th>OL EP ($M)</th>
+              <th>Adjusted LR</th>
+              <th>Indicated change</th>
+            </tr>
+          </thead>
+          <tbody id="cov-table-body"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Indicated rate change by coverage</h2>
+        <div id="cov-bar-chart" style="height:320px;"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Companion to the <em>Agentic AI for Actuaries</em> talk at the
+  <a href="https://www.theocca.ca/" style="color:inherit;">Ontario Conference of Casualty Actuaries (OCCA)</a>
+  Spring 2026 Conference, 8 May 2026. Aggregate-book illustrative indication only — not a regulator-blessed
+  industry figure. All judgmental selections are configurable in <code>data/inputs/*.yaml</code> and
+  <code>data/inputs/*.csv</code>. v1 inputs are synthetic; replace with curated GISA/FSRA exhibits for production use.
+  Source repo on GitHub.
+</footer>
+
+<script>
+const DATA = {{ data_json | safe }};
+
+/* ============== Tabs ============== */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab === 'trends') { renderTrends(); }
+    if (tab.dataset.tab === 'indication') { recomputeIndication(); }
+  });
+});
+
+/* ============== Helpers ============== */
+const fmtPct = (v, signed=true) => (signed && v >= 0 ? '+' : '') + (v * 100).toFixed(2) + '%';
+const fmtPct1 = (v) => (v * 100).toFixed(1) + '%';
+const fmtMoney = (v) => '$' + (v / 1000).toLocaleString(undefined, {maximumFractionDigits: 0}) + 'M';
+
+const COVERAGE_ORDER = ["TPL-BI", "TPL-PD", "DCPD", "AB", "COLL", "COMP", "UA"];
+const orderedCoverages = () => COVERAGE_ORDER.filter(c => c in DATA.by_coverage);
+
+/* ============== Trends tab ============== */
+function renderTrends() {
+  const tbody = document.getElementById('trend-table-body');
+  tbody.innerHTML = '';
+  for (const cov of orderedCoverages()) {
+    const block = DATA.by_coverage[cov];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${cov}</td>
+      <td>${fmtPct1(block.trend_selection.past_annual)}</td>
+      <td>${fmtPct1(block.trend_selection.future_annual)}</td>
+      <td>${block.tail_factor_central.toFixed(3)}</td>`;
+    tbody.appendChild(tr);
+  }
+
+  // LR-by-AY chart, one trace per coverage, mid-mid scenario.
+  const traces = [];
+  for (const cov of orderedCoverages()) {
+    const detail = DATA.by_coverage[cov].ay_detail;
+    traces.push({
+      x: detail.map(d => d.accident_year),
+      y: detail.map(d => d.loss_ratio_mid),
+      mode: 'lines+markers',
+      name: cov,
+      hovertemplate: cov + ' AY %{x}<br>LR %{y:.1%}<extra></extra>',
+    });
+  }
+  Plotly.newPlot('lr-chart', traces, {
+    margin: {l: 60, r: 16, t: 10, b: 40},
+    xaxis: {title: 'Accident Year'},
+    yaxis: {title: 'Trended ultimate LR', tickformat: '.0%'},
+    legend: {orientation: 'h', y: -0.2},
+  }, {displayModeBar: false, responsive: true});
+
+  // Development curves chart.
+  const devTraces = [];
+  for (const cov of orderedCoverages()) {
+    const ldf = DATA_LDF[cov];
+    const months = Object.keys(ldf).map(Number).sort((a,b)=>a-b);
+    devTraces.push({
+      x: months,
+      y: months.map(m => ldf[m]),
+      mode: 'lines+markers',
+      name: cov,
+      hovertemplate: cov + ' @ %{x} mo: %{y:.1%}<extra></extra>',
+    });
+  }
+  Plotly.newPlot('dev-chart', devTraces, {
+    margin: {l: 60, r: 16, t: 10, b: 40},
+    xaxis: {title: 'Development age (months)'},
+    yaxis: {title: 'Cumulative reported (% of ultimate)', tickformat: '.0%', range: [0, 1.05]},
+    legend: {orientation: 'h', y: -0.2},
+  }, {displayModeBar: false, responsive: true});
+}
+
+/* ============== Indication tab ============== */
+const RADIO_KEYS = [
+  {key: 'variable_expense_pct', source: 'assumptions', valuesByLevel: ['low', 'mid', 'high']},
+  {key: 'fixed_expense_pct',    source: 'assumptions', valuesByLevel: ['low', 'mid', 'high']},
+  {key: 'investment_income_offset_pct', source: 'assumptions', valuesByLevel: ['low', 'mid', 'high']},
+  {key: 'tail',                 source: 'tail',        valuesByLevel: ['low', 'mid', 'high']},
+  {key: 'trend',                source: 'trend',       valuesByLevel: ['low', 'mid', 'high']},
+];
+
+function radioValueFor(key, level) {
+  if (key === 'tail') return DATA.tail_sensitivity[level];
+  if (key === 'trend') return DATA.trend_sensitivity[level];
+  return DATA.assumptions[key][level];
+}
+
+function radioLabelFor(key, level) {
+  const v = radioValueFor(key, level);
+  if (key === 'trend') {
+    return (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + 'pp';
+  }
+  if (key === 'tail') {
+    return v.toFixed(1) + 'x';
+  }
+  return (v * 100).toFixed(1) + '%';
+}
+
+function buildRadios() {
+  for (const rk of RADIO_KEYS) {
+    const wrap = document.getElementById('ctrl-' + rk.key);
+    wrap.innerHTML = '';
+    rk.valuesByLevel.forEach(level => {
+      const id = `radio-${rk.key}-${level}`;
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = rk.key;
+      input.id = id;
+      input.value = level;
+      if (level === 'mid') input.checked = true;
+      const label = document.createElement('label');
+      label.htmlFor = id;
+      label.innerHTML = `<span class="level">${level}</span>${radioLabelFor(rk.key, level)}`;
+      wrap.appendChild(input);
+      wrap.appendChild(label);
+      input.addEventListener('change', recomputeIndication);
+    });
+  }
+}
+
+function readControls() {
+  const sel = {};
+  for (const rk of RADIO_KEYS) {
+    const checked = document.querySelector(`input[name="${rk.key}"]:checked`);
+    sel[rk.key] = checked ? checked.value : 'mid';
+  }
+  sel.profit = parseFloat(document.getElementById('profit-slider').value);
+  return sel;
+}
+
+function recomputeIndication() {
+  const sel = readControls();
+  document.getElementById('profit-val').textContent = (sel.profit * 100).toFixed(1) + '%';
+
+  const varExp = DATA.assumptions.variable_expense_pct[sel.variable_expense_pct];
+  const fixedExp = DATA.assumptions.fixed_expense_pct[sel.fixed_expense_pct];
+  const invOffset = DATA.assumptions.investment_income_offset_pct[sel.investment_income_offset_pct];
+  const profit = sel.profit;
+  const scenarioKey = `tail_${sel.tail}_trend_${sel.trend}`;
+
+  const denom = 1.0 - varExp - profit;
+  let totalOlEp = 0, totalTrendedLoss = 0;
+  const rows = [];
+  for (const cov of orderedCoverages()) {
+    const block = DATA.by_coverage[cov];
+    const olEp = block.on_level_ep_total_000s;
+    const trended = block.scenarios[scenarioKey].trended_loss_total_000s;
+    const lr = trended / olEp;
+    const ind = (lr + fixedExp - invOffset) / denom - 1.0;
+    totalOlEp += olEp;
+    totalTrendedLoss += trended;
+    rows.push({cov, olEp, lr, ind});
+  }
+  const industryLR = totalTrendedLoss / totalOlEp;
+  const industryInd = (industryLR + fixedExp - invOffset) / denom - 1.0;
+  const combinedRatio = industryLR + fixedExp + varExp - invOffset;
+
+  // Big number
+  const big = document.getElementById('industry-indicated');
+  big.textContent = (industryInd >= 0 ? '+' : '') + (industryInd * 100).toFixed(2) + '%';
+  big.classList.toggle('pos', industryInd > 0);
+  big.classList.toggle('neg', industryInd < 0);
+
+  document.getElementById('indication-meta').textContent =
+    `Scenario: tail=${sel.tail}, trend=${sel.trend} · ` +
+    `Variable exp ${fmtPct1(varExp)}, Fixed exp ${fmtPct1(fixedExp)}, Inv offset ${fmtPct1(invOffset)}, Profit ${fmtPct1(profit)}.`;
+
+  document.getElementById('card-ol-ep').textContent = fmtMoney(totalOlEp);
+  document.getElementById('card-lr').textContent = fmtPct1(industryLR);
+  document.getElementById('card-cr').textContent = fmtPct1(combinedRatio + profit);
+
+  const tbody = document.getElementById('cov-table-body');
+  tbody.innerHTML = '';
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    const cls = r.ind > 0 ? 'pos-cell' : 'neg-cell';
+    tr.innerHTML = `<td>${r.cov}</td>
+      <td>${fmtMoney(r.olEp)}</td>
+      <td>${fmtPct1(r.lr)}</td>
+      <td class="${cls}">${fmtPct(r.ind)}</td>`;
+    tbody.appendChild(tr);
+  }
+  const trTotal = document.createElement('tr');
+  trTotal.className = 'total';
+  const clsT = industryInd > 0 ? 'pos-cell' : 'neg-cell';
+  trTotal.innerHTML = `<td>Industry aggregate</td>
+    <td>${fmtMoney(totalOlEp)}</td>
+    <td>${fmtPct1(industryLR)}</td>
+    <td class="${clsT}">${fmtPct(industryInd)}</td>`;
+  tbody.appendChild(trTotal);
+
+  // Bar chart
+  Plotly.newPlot('cov-bar-chart', [{
+    x: rows.map(r => r.cov),
+    y: rows.map(r => r.ind),
+    type: 'bar',
+    marker: { color: rows.map(r => r.ind > 0 ? '#b00020' : '#1d6f42') },
+    hovertemplate: '%{x}: %{y:+.2%}<extra></extra>',
+  }], {
+    margin: {l: 60, r: 16, t: 10, b: 40},
+    xaxis: {title: 'Coverage'},
+    yaxis: {title: 'Indicated rate change', tickformat: '+.0%'},
+    shapes: [{type: 'line', x0: -0.5, x1: rows.length-0.5, y0: 0, y1: 0, line: {color: '#999', width: 1}}],
+  }, {displayModeBar: false, responsive: true});
+}
+
+/* ============== Boot ============== */
+const DATA_LDF = {{ ldf_curves_json | safe }};
+buildRadios();
+document.getElementById('profit-slider').addEventListener('input', recomputeIndication);
+renderTrends();
+recomputeIndication();
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# Past and future trend selections by coverage.
+# past_annual:   applied from AY midpoint to a common "trended-to" date (end of experience)
+# future_annual: applied from "trended-to" date forward to future-policy-period midpoint
+# Both are loss-cost (pure-premium) trends combining frequency and severity.
+# COVID years 2020-2021 are excluded from past trend fits in practice.
+# Source for v1: synthetic, in the neighborhood of FSRA Auto Loss Trend Rates exhibits.
+
+coverages:
+  TPL-BI:    {past_annual: 0.040, future_annual: 0.045}
+  TPL-PD:    {past_annual: 0.025, future_annual: 0.030}
+  DCPD:      {past_annual: 0.060, future_annual: 0.060}
+  AB:        {past_annual: 0.035, future_annual: 0.040}
+  COLL:      {past_annual: 0.075, future_annual: 0.070}
+  COMP:      {past_annual: 0.080, future_annual: 0.075}
+  UA:        {past_annual: 0.020, future_annual: 0.025}
+
+# Additive bumps on every coverage's past+future annual trend for sensitivity.
+trend_sensitivity:
+  low:  -0.010
+  mid:   0.000
+  high: +0.010
+
+# Anchors:
+trended_to_date: "2024-12-31"          # end of experience period
+future_policy_midpoint: "2026-07-01"   # mid-point of future rating period

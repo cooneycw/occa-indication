@@ -1,0 +1,36 @@
+# Cumulative reported-loss development pattern by coverage.
+# development_pct[m] = fraction of ultimate losses reported by month m.
+# tail_factor multiplies losses observed at the last column to ultimate.
+# Source for v1: synthetic, calibrated to typical Ontario PPA shape.
+# Replace with FSRA / GISA published selections for production use.
+
+coverages:
+  TPL-BI:
+    development_pct: {12: 0.25, 24: 0.50, 36: 0.70, 48: 0.82, 60: 0.90, 72: 0.95, 84: 0.98}
+    tail_factor: 1.020
+  TPL-PD:
+    development_pct: {12: 0.90, 24: 0.98, 36: 0.995, 48: 1.000, 60: 1.000, 72: 1.000, 84: 1.000}
+    tail_factor: 1.000
+  DCPD:
+    development_pct: {12: 0.92, 24: 0.99, 36: 1.000, 48: 1.000, 60: 1.000, 72: 1.000, 84: 1.000}
+    tail_factor: 1.000
+  AB:
+    development_pct: {12: 0.30, 24: 0.55, 36: 0.72, 48: 0.83, 60: 0.90, 72: 0.94, 84: 0.97}
+    tail_factor: 1.030
+  COLL:
+    development_pct: {12: 0.95, 24: 0.99, 36: 1.000, 48: 1.000, 60: 1.000, 72: 1.000, 84: 1.000}
+    tail_factor: 1.000
+  COMP:
+    development_pct: {12: 0.95, 24: 0.99, 36: 1.000, 48: 1.000, 60: 1.000, 72: 1.000, 84: 1.000}
+    tail_factor: 1.000
+  UA:
+    development_pct: {12: 0.60, 24: 0.80, 36: 0.90, 48: 0.95, 60: 0.98, 72: 0.99, 84: 1.000}
+    tail_factor: 1.000
+
+# Multiplier on the *excess* of the tail factor over 1.0, for sensitivity analysis.
+# adjusted_tail = 1.0 + (tail_factor - 1.0) * multiplier
+# So high=1.5 means "50% more tail development than central selection".
+tail_sensitivity:
+  low: 0.5
+  mid: 1.0
+  high: 1.5
